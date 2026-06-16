@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Сэр Жирар</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<style>
+  /* ── ТОКЕНЫ ── */
+  :root {
+    --bg:        #0d0f14;
+    --bg2:       #141720;
+    --bg3:       #1c2030;
+    --surface:   #222638;
+    --border:    rgba(255,255,255,0.07);
+    --green:     #2ddc8f;
+    --green-dim: rgba(45,220,143,0.15);
+    --red:       #ff5c6a;
+    --red-dim:   rgba(255,92,106,0.13);
+    --gold:      #f5c842;
+    --gold-dim:  rgba(245,200,66,0.13);
+    --blue:      #4f8ef7;
+    --text:      #f0f2f7;
+    --text2:     #8b90a7;
+    --text3:     #555a70;
+    --radius:    18px;
+    --radius-sm: 12px;
+    --safe-bottom: env(safe-area-inset-bottom, 16px);
+  }
+
+  /* ── RESET ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, 'SF Pro Display', 'Segoe UI', sans-serif;
+    font-size: 16px; line-height: 1.4; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── LAYOUT ── */
+  #app { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+  .screen {
+    display: none; flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 0 0 calc(72px + var(--safe-bottom)) 0;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── ONBOARDING ── */
+  #screen-onboarding {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 32px 24px;
+    background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(45,220,143,0.12) 0%, transparent 70%), var(--bg);
+    min-height: 100dvh;
+  }
+  .ob-step { display: none; flex-direction: column; align-items: center; text-align: center; width: 100%; max-width: 340px; }
+  .ob-step.active { display: flex; }
+  .ob-mascot-wrap { margin-bottom: 28px; animation: floatY 3s ease-in-out infinite; }
+  .ob-title { font-size: 26px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.5px; }
+  .ob-sub { font-size: 15px; color: var(--text2); margin-bottom: 32px; line-height: 1.6; }
+  .ob-currencies { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-bottom: 24px; }
+  .ob-cur {
+    background: var(--surface); border: 2px solid var(--border);
+    border-radius: var(--radius); padding: 18px 12px; cursor: pointer;
+    transition: all .2s; font-size: 20px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .ob-cur span { font-size: 12px; font-weight: 500; color: var(--text2); }
+  .ob-cur.selected, .ob-cur:active { border-color: var(--green); background: var(--green-dim); }
+  .ob-btn {
+    width: 100%; padding: 16px; border-radius: var(--radius);
+    background: var(--green); color: #0d1a12; font-size: 16px; font-weight: 700;
+    border: none; cursor: pointer; transition: transform .1s, opacity .2s;
+  }
+  .ob-btn:active { transform: scale(0.97); }
+  .ob-btn:disabled { opacity: 0.4; }
+  .ob-dots { display: flex; gap: 8px; margin-bottom: 32px; }
+  .ob-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all .3s; }
+  .ob-dot.active { width: 24px; border-radius: 4px; background: var(--green); }
+
+  /* ── NAVBAR ── */
+  #navbar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(20,23,32,0.92); backdrop-filter: blur(20px) saturate(1.5);
+    border-top: 1px solid var(--border);
+    padding: 8px 0 calc(8px + var(--safe-bottom));
+    display: flex; justify-content: space-around;
+  }
+  #navbar.hidden { display: none; }
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: none; border: none; color: var(--text3); cursor: pointer;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.3px;
+    padding: 6px 16px; border-radius: 12px; transition: all .2s; min-width: 60px;
+  }
+  .nav-btn svg { width: 22px; height: 22px; transition: transform .2s; }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn.active svg { transform: translateY(-1px); }
+
+  /* ── HOME SCREEN ── */
+  .home-header {
+    background: linear-gradient(160deg, #141c2e 0%, #0d1520 100%);
+    padding: 20px 20px 0; position: relative; overflow: hidden;
+  }
+  .home-header::before {
+    content: ''; position: absolute; top: -60px; right: -40px;
+    width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(45,220,143,0.12) 0%, transparent 70%);
+  }
+  .home-top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .home-greeting { font-size: 13px; color: var(--text2); font-weight: 500; }
+  .home-name { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .streak-chip {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface); border-radius: 20px; padding: 7px 12px;
+    font-size: 13px; font-weight: 700; color: var(--gold); border: 1px solid var(--border);
+  }
+  .xp-bar-wrap { margin-bottom: 0; }
+  .xp-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .xp-label { font-size: 11px; color: var(--text3); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+  .xp-val { font-size: 11px; color: var(--text2); font-weight: 600; }
+  .xp-bar { height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, var(--green), #5df5b8); border-radius: 3px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+
+  /* Mascot + Balance card */
+  .balance-mascot-area {
+    display: flex; align-items: flex-end; gap: 0;
+    padding: 8px 20px 24px; position: relative;
+  }
+  .mascot-area { flex-shrink: 0; margin-right: -8px; z-index: 2; }
+  .mascot-area svg { width: 100px; height: 120px; filter: drop-shadow(0 8px 24px rgba(45,220,143,0.2)); }
+  .balance-card {
+    flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 16px 14px; backdrop-filter: blur(10px);
+  }
+  .balance-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .balance-amount { font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 1; margin-bottom: 12px; }
+  .balance-row { display: flex; gap: 12px; }
+  .balance-sub { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+  .balance-sub.inc { color: var(--green); }
+  .balance-sub.exp { color: var(--red); }
+
+  /* Quick actions */
+  .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 20px; }
+  .qa-btn {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; cursor: pointer;
+    transition: transform .1s, background .2s; border: none;
+    text-align: left;
+  }
+  .qa-btn:active { transform: scale(0.96); }
+  .qa-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .qa-icon.income { background: var(--green-dim); }
+  .qa-icon.expense { background: var(--red-dim); }
+  .qa-icon.lootbox { background: var(--gold-dim); }
+  .qa-icon.noops { background: rgba(79,142,247,0.13); }
+  .qa-label { font-size: 13px; font-weight: 700; color: var(--text); }
+  .qa-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  /* Recent transactions */
+  .section-header { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; margin-bottom: 12px; }
+  .section-title { font-size: 15px; font-weight: 700; }
+  .section-link { font-size: 13px; color: var(--green); font-weight: 600; background: none; border: none; cursor: pointer; }
+
+  .tx-list { padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
+  .tx-card {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border-radius: var(--radius-sm); padding: 12px 14px;
+    border: 1px solid var(--border);
+  }
+  .tx-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .tx-icon.income { background: var(--green-dim); }
+  .tx-icon.expense { background: var(--red-dim); }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-cat { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-date { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .tx-amount { font-size: 15px; font-weight: 700; flex-shrink: 0; }
+  .tx-amount.income { color: var(--green); }
+  .tx-amount.expense { color: var(--red); }
+
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 40px 20px; color: var(--text3); text-align: center;
+  }
+  .empty-state svg { opacity: 0.3; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── HISTORY SCREEN ── */
+  .screen-pad { padding: 20px; }
+  .history-day-group { margin-bottom: 20px; }
+  .history-day-label {
+    font-size: 11px; font-weight: 700; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px;
+  }
+
+  /* ── ANALYTICS SCREEN ── */
+  .analytics-header {
+    padding: 24px 20px 16px;
+    background: linear-gradient(160deg, #14201e 0%, #0d1520 100%);
+  }
+  .analytics-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .analytics-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .chart-card {
+    margin: 0 20px 16px; background: var(--surface);
+    border-radius: var(--radius); padding: 20px; border: 1px solid var(--border);
+  }
+  .chart-card-title { font-size: 13px; font-weight: 700; color: var(--text2); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .chart-wrap { position: relative; height: 200px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 16px; }
+  .stat-card {
+    background: var(--surface); border-radius: var(--radius-sm); padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .stat-label { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-val { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.red { color: var(--red); }
+
+  /* ── GOALS SCREEN ── */
+  .goals-list { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .goal-card {
+    background: var(--surface); border-radius: var(--radius); padding: 18px;
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+    cursor: pointer;
+  }
+  .goal-water {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, rgba(45,220,143,0.15) 0%, rgba(45,220,143,0.08) 100%);
+    transition: height .8s cubic-bezier(.4,0,.2,1); border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .goal-water::before {
+    content: ''; position: absolute; top: -6px; left: -50%; width: 200%; height: 12px;
+    background: rgba(45,220,143,0.2); border-radius: 50%;
+    animation: wave 2s linear infinite;
+  }
+  .goal-content { position: relative; z-index: 1; }
+  .goal-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .goal-amounts { font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+  .goal-amounts b { color: var(--text); }
+  .goal-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+  .goal-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width .8s; }
+  .goal-pct { position: absolute; top: 18px; right: 18px; font-size: 20px; font-weight: 800; color: var(--green); }
+
+  .add-goal-btn {
+    margin: 0 20px 16px; width: calc(100% - 40px);
+    background: var(--green-dim); border: 2px dashed rgba(45,220,143,0.3);
+    border-radius: var(--radius); padding: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 15px; font-weight: 700; color: var(--green); transition: all .2s;
+  }
+  .add-goal-btn:active { transform: scale(0.98); }
+
+  /* ── PROFILE SCREEN ── */
+  .profile-hero {
+    background: linear-gradient(160deg, #1a1430 0%, #0d1520 100%);
+    padding: 24px 20px 20px; text-align: center;
+  }
+  .profile-mascot { margin-bottom: 12px; animation: floatY 3s ease-in-out infinite; }
+  .profile-level { font-size: 13px; color: var(--gold); font-weight: 700; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .profile-name { font-size: 22px; font-weight: 800; }
+  .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 20px; }
+  .pstat {
+    background: var(--surface); border-radius: var(--radius-sm); padding: 14px 10px;
+    text-align: center; border: 1px solid var(--border);
+  }
+  .pstat-val { font-size: 22px; font-weight: 800; }
+  .pstat-val.gold { color: var(--gold); }
+  .pstat-val.green { color: var(--green); }
+  .pstat-val.blue { color: var(--blue); }
+  .pstat-label { font-size: 10px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+  .skins-section { padding: 0 20px 20px; }
+  .skins-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  .skins-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .skin-card {
+    background: var(--surface); border-radius: var(--radius-sm); padding: 14px 8px;
+    border: 2px solid var(--border); text-align: center; cursor: pointer; transition: all .2s;
+  }
+  .skin-card.active { border-color: var(--green); background: var(--green-dim); }
+  .skin-card.locked { opacity: 0.4; cursor: default; }
+  .skin-card svg { width: 48px; height: 58px; }
+  .skin-name { font-size: 11px; font-weight: 600; color: var(--text2); margin-top: 6px; }
+
+  .lootbox-btn {
+    margin: 0 20px 20px; width: calc(100% - 40px);
+    background: linear-gradient(135deg, #2d1f00, #3d2a00);
+    border: 1px solid rgba(245,200,66,0.3); border-radius: var(--radius);
+    padding: 18px; cursor: pointer; display: flex; align-items: center; gap: 14px;
+    transition: transform .1s;
+  }
+  .lootbox-btn:active { transform: scale(0.98); }
+  .lootbox-icon { font-size: 36px; animation: floatY 2s ease-in-out infinite; }
+  .lootbox-text { text-align: left; }
+  .lootbox-title { font-size: 16px; font-weight: 700; color: var(--gold); }
+  .lootbox-sub { font-size: 12px; color: rgba(245,200,66,0.6); margin-top: 3px; }
+
+  /* ── MODALS ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px); z-index: 200; display: flex;
+    align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--bg2); border-radius: 24px 24px 0 0;
+    padding: 12px 20px calc(20px + var(--safe-bottom)); width: 100%;
+    transform: translateY(100%); transition: transform .35s cubic-bezier(.4,0,.2,1);
+    border-top: 1px solid var(--border); max-height: 90dvh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+
+  .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .type-btn {
+    padding: 12px; border-radius: 12px; border: 2px solid var(--border);
+    background: var(--surface); color: var(--text2); font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+  }
+  .type-btn.income.active { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+  .type-btn.expense.active { border-color: var(--red); background: var(--red-dim); color: var(--red); }
+
+  .input-group { margin-bottom: 14px; }
+  .input-label { font-size: 12px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .input-field {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px; color: var(--text);
+    font-size: 16px; font-weight: 600; outline: none; transition: border-color .2s;
+    -webkit-appearance: none;
+  }
+  .input-field:focus { border-color: var(--green); }
+  select.input-field { cursor: pointer; }
+
+  .modal-submit {
+    width: 100%; padding: 16px; border-radius: var(--radius);
+    font-size: 16px; font-weight: 800; border: none; cursor: pointer;
+    transition: transform .1s, opacity .2s; margin-top: 6px;
+  }
+  .modal-submit.income { background: var(--green); color: #051a0d; }
+  .modal-submit.expense { background: var(--red); color: #fff; }
+  .modal-submit:active { transform: scale(0.97); }
+
+  /* Lootbox reveal modal */
+  .lootbox-reveal {
+    text-align: center; padding: 20px 20px calc(20px + var(--safe-bottom));
+  }
+  .lootbox-card-wrap {
+    perspective: 800px; width: 160px; height: 200px;
+    margin: 0 auto 24px; cursor: pointer;
+  }
+  .lootbox-card-inner {
+    width: 100%; height: 100%; position: relative;
+    transform-style: preserve-3d; transition: transform .7s cubic-bezier(.4,0,.2,1);
+  }
+  .lootbox-card-inner.flipped { transform: rotateY(180deg); }
+  .lootbox-card-face {
+    position: absolute; inset: 0; border-radius: 20px;
+    backface-visibility: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  .lootbox-card-back {
+    background: linear-gradient(135deg, #2d1f00, #4a3300);
+    border: 2px solid rgba(245,200,66,0.4); font-size: 64px;
+  }
+  .lootbox-card-front {
+    background: linear-gradient(135deg, var(--bg3), var(--surface));
+    border: 2px solid var(--green); transform: rotateY(180deg);
+    flex-direction: column; gap: 12px;
+  }
+  .lootbox-reward-icon { font-size: 56px; }
+  .lootbox-reveal-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .lootbox-reveal-msg { font-size: 14px; color: var(--text2); margin-bottom: 24px; }
+  .lootbox-tap-hint { font-size: 13px; color: var(--text3); margin-bottom: 0; animation: pulse 1.5s ease-in-out infinite; }
+
+  /* ── TOAST ── */
+  #toast-container {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 999; display: flex; flex-direction: column; gap: 8px;
+    pointer-events: none; width: calc(100% - 40px); max-width: 340px;
+  }
+  .toast {
+    background: var(--surface); border-radius: 14px; padding: 13px 16px;
+    border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+    font-size: 14px; font-weight: 600; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: toastIn .3s cubic-bezier(.4,0,.2,1);
+  }
+  .toast.success { border-color: rgba(45,220,143,0.3); }
+  .toast.error { border-color: rgba(255,92,106,0.3); }
+  .toast.info { border-color: rgba(79,142,247,0.3); }
+
+  /* ── DEV ZONE ── */
+  #dev-zone { height: 1px; background: transparent; }
+  .dev-input-wrap {
+    position: fixed; bottom: 80px; left: 20px; right: 20px; z-index: 500;
+    display: none;
+  }
+  .dev-input-wrap.visible { display: flex; gap: 8px; }
+  #dev-code-input {
+    flex: 1; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; color: var(--text); font-size: 14px; outline: none;
+  }
+  .dev-submit { background: var(--gold); color: #000; border: none; border-radius: 12px; padding: 12px 16px; font-weight: 700; cursor: pointer; }
+
+  /* ── GIRAFFE SVG ── */
+  .giraffe { overflow: visible; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes wave {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(50%); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-12px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toastOut {
+    to { opacity: 0; transform: translateY(-8px) scale(0.95); }
+  }
+  @keyframes mascotBounce {
+    0%, 100% { transform: scaleY(1) translateY(0); }
+    30% { transform: scaleY(0.9) translateY(4px); }
+    60% { transform: scaleY(1.05) translateY(-6px); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ONBOARDING -->
+  <div id="screen-onboarding">
+    <div class="ob-dots">
+      <div class="ob-dot active" id="dot-0"></div>
+      <div class="ob-dot" id="dot-1"></div>
+      <div class="ob-dot" id="dot-2"></div>
+    </div>
+
+    <!-- Step 0: Welcome -->
+    <div class="ob-step active" id="ob-step-0">
+      <div class="ob-mascot-wrap">
+        <svg width="120" height="150" viewBox="0 0 120 150" class="giraffe">
+          <defs>
+            <radialGradient id="bodyGrad0" cx="50%" cy="40%" r="55%">
+              <stop offset="0%" stop-color="#f5d48a"/>
+              <stop offset="100%" stop-color="#d4952a"/>
+            </radialGradient>
+          </defs>
+          <!-- Neck -->
+          <rect x="44" y="18" width="28" height="62" rx="14" fill="url(#bodyGrad0)"/>
+          <!-- Body -->
+          <ellipse cx="60" cy="105" rx="32" ry="26" fill="url(#bodyGrad0)"/>
+          <!-- Head -->
+          <ellipse cx="62" cy="20" rx="22" ry="18" fill="#f5d48a"/>
+          <!-- Muzzle -->
+          <ellipse cx="72" cy="25" rx="11" ry="8" fill="#e8c070"/>
+          <!-- Eye -->
+          <circle cx="56" cy="15" r="5" fill="#fff"/>
+          <circle cx="57" cy="15" r="3" fill="#1a1a2e"/>
+          <circle cx="58" cy="13.5" r="1" fill="#fff"/>
+          <!-- Nostrils -->
+          <ellipse cx="69" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+          <ellipse cx="75" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+          <!-- Horns -->
+          <rect x="50" y="3" width="5" height="12" rx="2.5" fill="#d4952a"/>
+          <circle cx="52.5" cy="3" r="3" fill="#e8c070"/>
+          <rect x="63" y="1" width="5" height="14" rx="2.5" fill="#d4952a"/>
+          <circle cx="65.5" cy="1" r="3" fill="#e8c070"/>
+          <!-- Spots on neck -->
+          <ellipse cx="52" cy="38" rx="5" ry="6" fill="rgba(150,80,20,0.25)"/>
+          <ellipse cx="66" cy="50" rx="4" ry="5" fill="rgba(150,80,20,0.25)"/>
+          <ellipse cx="54" cy="60" rx="4" ry="4" fill="rgba(150,80,20,0.25)"/>
+          <!-- Spots on body -->
+          <ellipse cx="44" cy="95" rx="7" ry="8" fill="rgba(150,80,20,0.2)"/>
+          <ellipse cx="70" cy="100" rx="8" ry="7" fill="rgba(150,80,20,0.2)"/>
+          <ellipse cx="55" cy="115" rx="6" ry="5" fill="rgba(150,80,20,0.2)"/>
+          <!-- Legs -->
+          <rect x="36" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+          <rect x="52" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+          <rect x="66" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+          <rect x="78" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+          <!-- Monocle -->
+          <circle cx="56" cy="15" r="7" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+          <line x1="62" y1="19" x2="65" y2="22" stroke="var(--gold)" stroke-width="1.2"/>
+          <!-- Smile -->
+          <path d="M 68 29 Q 73 33 78 29" fill="none" stroke="#c4903a" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- Bowtie -->
+          <polygon points="52,78 58,82 52,86" fill="#ff5c6a"/>
+          <polygon points="68,78 62,82 68,86" fill="#ff5c6a"/>
+          <circle cx="60" cy="82" r="3" fill="#ff8c96"/>
+          <!-- Tail -->
+          <path d="M 88 100 Q 100 90 96 105 Q 102 108 98 115" fill="none" stroke="#d4952a" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="97" cy="117" rx="5" ry="7" fill="#a06020" transform="rotate(-10, 97, 117)"/>
+        </svg>
+      </div>
+      <h1 class="ob-title">Привет, я Сэр Жирар! 🎩</h1>
+      <p class="ob-sub">Ваш персональный финансовый советник с безупречными манерами и острым взглядом на деньги.</p>
+      <button class="ob-btn" onclick="obNext()">Познакомиться</button>
+    </div>
+
+    <!-- Step 1: Choose currency -->
+    <div class="ob-step" id="ob-step-1">
+      <h1 class="ob-title">В какой валюте считаем?</h1>
+      <p class="ob-sub">Это ваша основная валюта. Всегда можно изменить в настройках.</p>
+      <div class="ob-currencies">
+        <div class="ob-cur selected" data-cur="BYN" onclick="selectCurrency(this)">🇧🇾<br/><b>BYN</b><span>Белорусский рубль</span></div>
+        <div class="ob-cur" data-cur="RUB" onclick="selectCurrency(this)">🇷🇺<br/><b>RUB</b><span>Российский рубль</span></div>
+        <div class="ob-cur" data-cur="USD" onclick="selectCurrency(this)">🇺🇸<br/><b>USD</b><span>Доллар США</span></div>
+        <div class="ob-cur" data-cur="EUR" onclick="selectCurrency(this)">🇪🇺<br/><b>EUR</b><span>Евро</span></div>
+      </div>
+      <button class="ob-btn" id="ob-cur-btn" onclick="obNext()">Продолжить</button>
+    </div>
+
+    <!-- Step 2: Ready -->
+    <div class="ob-step" id="ob-step-2">
+      <div class="ob-mascot-wrap">
+        <svg width="100" height="125" viewBox="0 0 120 150" class="giraffe">
+          <defs>
+            <radialGradient id="bodyGrad2" cx="50%" cy="40%" r="55%">
+              <stop offset="0%" stop-color="#f5d48a"/>
+              <stop offset="100%" stop-color="#d4952a"/>
+            </radialGradient>
+          </defs>
+          <rect x="44" y="18" width="28" height="62" rx="14" fill="url(#bodyGrad2)"/>
+          <ellipse cx="60" cy="105" rx="32" ry="26" fill="url(#bodyGrad2)"/>
+          <ellipse cx="62" cy="20" rx="22" ry="18" fill="#f5d48a"/>
+          <ellipse cx="72" cy="25" rx="11" ry="8" fill="#e8c070"/>
+          <circle cx="56" cy="15" r="5" fill="#fff"/>
+          <circle cx="57" cy="15" r="3" fill="#1a1a2e"/>
+          <circle cx="58" cy="13.5" r="1" fill="#fff"/>
+          <ellipse cx="69" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+          <ellipse cx="75" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+          <rect x="50" y="3" width="5" height="12" rx="2.5" fill="#d4952a"/>
+          <circle cx="52.5" cy="3" r="3" fill="#e8c070"/>
+          <rect x="63" y="1" width="5" height="14" rx="2.5" fill="#d4952a"/>
+          <circle cx="65.5" cy="1" r="3" fill="#e8c070"/>
+          <ellipse cx="52" cy="38" rx="5" ry="6" fill="rgba(150,80,20,0.25)"/>
+          <ellipse cx="66" cy="50" rx="4" ry="5" fill="rgba(150,80,20,0.25)"/>
+          <ellipse cx="54" cy="60" rx="4" ry="4" fill="rgba(150,80,20,0.25)"/>
+          <ellipse cx="44" cy="95" rx="7" ry="8" fill="rgba(150,80,20,0.2)"/>
+          <ellipse cx="70" cy="100" rx="8" ry="7" fill="rgba(150,80,20,0.2)"/>
+          <ellipse cx="55" cy="115" rx="6" ry="5" fill="rgba(150,80,20,0.2)"/>
+          <rect x="36" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+          <rect x="52" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+          <rect x="66" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+          <rect x="78" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+          <circle cx="56" cy="15" r="7" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+          <line x1="62" y1="19" x2="65" y2="22" stroke="var(--gold)" stroke-width="1.2"/>
+          <!-- Big smile -->
+          <path d="M 65 28 Q 73 36 80 28" fill="none" stroke="#c4903a" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="52,78 58,82 52,86" fill="#2ddc8f"/>
+          <polygon points="68,78 62,82 68,86" fill="#2ddc8f"/>
+          <circle cx="60" cy="82" r="3" fill="#7fffcc"/>
+          <path d="M 88 100 Q 100 90 96 105 Q 102 108 98 115" fill="none" stroke="#d4952a" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="97" cy="117" rx="5" ry="7" fill="#a06020" transform="rotate(-10, 97, 117)"/>
+          <!-- Party hat -->
+          <polygon points="55,2 65,2 60,-18" fill="#4f8ef7" stroke="#4f8ef7"/>
+          <line x1="58" y1="0" x2="57" y2="-6" stroke="#f5c842" stroke-width="2"/>
+          <circle cx="57" cy="-7" r="3" fill="#f5c842"/>
+        </svg>
+      </div>
+      <h1 class="ob-title">Всё готово! 🎉</h1>
+      <p class="ob-sub">Начнём отслеживать финансы, копить на мечты и не терять стрики. Удачи!</p>
+      <button class="ob-btn" onclick="finishOnboarding()">Начать</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="main-app" style="display:none; flex:1; overflow:hidden; flex-direction:column;">
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+      <div class="home-header">
+        <div class="home-top-row">
+          <div>
+            <div class="home-greeting">Добро пожаловать</div>
+            <div class="home-name" id="home-name">Сэр Жирар</div>
+          </div>
+          <div class="streak-chip">
+            🔥 <span id="home-streak">0</span>
+          </div>
+        </div>
+        <div class="xp-bar-wrap" style="padding-bottom:16px">
+          <div class="xp-row">
+            <span class="xp-label">Уровень <span id="home-level">1</span></span>
+            <span class="xp-val"><span id="xp-cur">0</span> / <span id="xp-max">100</span> XP</span>
+          </div>
+          <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="balance-mascot-area">
+        <div class="mascot-area" id="home-mascot">
+          <svg width="100" height="120" viewBox="0 0 120 150" class="giraffe" id="mascot-svg">
+            <defs>
+              <radialGradient id="bodyGradH" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#f5d48a"/>
+                <stop offset="100%" stop-color="#d4952a"/>
+              </radialGradient>
+            </defs>
+            <rect x="44" y="18" width="28" height="62" rx="14" fill="url(#bodyGradH)"/>
+            <ellipse cx="60" cy="105" rx="32" ry="26" fill="url(#bodyGradH)"/>
+            <ellipse cx="62" cy="20" rx="22" ry="18" fill="#f5d48a"/>
+            <ellipse cx="72" cy="25" rx="11" ry="8" fill="#e8c070"/>
+            <circle cx="56" cy="15" r="5" fill="#fff"/>
+            <circle cx="57" cy="15" r="3" fill="#1a1a2e"/>
+            <circle cx="58" cy="13.5" r="1" fill="#fff"/>
+            <ellipse cx="69" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+            <ellipse cx="75" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+            <rect x="50" y="3" width="5" height="12" rx="2.5" fill="#d4952a"/>
+            <circle cx="52.5" cy="3" r="3" fill="#e8c070"/>
+            <rect x="63" y="1" width="5" height="14" rx="2.5" fill="#d4952a"/>
+            <circle cx="65.5" cy="1" r="3" fill="#e8c070"/>
+            <ellipse cx="52" cy="38" rx="5" ry="6" fill="rgba(150,80,20,0.25)"/>
+            <ellipse cx="66" cy="50" rx="4" ry="5" fill="rgba(150,80,20,0.25)"/>
+            <ellipse cx="54" cy="60" rx="4" ry="4" fill="rgba(150,80,20,0.25)"/>
+            <ellipse cx="44" cy="95" rx="7" ry="8" fill="rgba(150,80,20,0.2)"/>
+            <ellipse cx="70" cy="100" rx="8" ry="7" fill="rgba(150,80,20,0.2)"/>
+            <ellipse cx="55" cy="115" rx="6" ry="5" fill="rgba(150,80,20,0.2)"/>
+            <rect x="36" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+            <rect x="52" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+            <rect x="66" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+            <rect x="78" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+            <circle cx="56" cy="15" r="7" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+            <line x1="62" y1="19" x2="65" y2="22" stroke="var(--gold)" stroke-width="1.2"/>
+            <path d="M 68 29 Q 73 33 78 29" fill="none" stroke="#c4903a" stroke-width="1.5" stroke-linecap="round"/>
+            <polygon points="52,78 58,82 52,86" fill="#ff5c6a"/>
+            <polygon points="68,78 62,82 68,86" fill="#ff5c6a"/>
+            <circle cx="60" cy="82" r="3" fill="#ff8c96"/>
+            <path d="M 88 100 Q 100 90 96 105 Q 102 108 98 115" fill="none" stroke="#d4952a" stroke-width="4" stroke-linecap="round"/>
+            <ellipse cx="97" cy="117" rx="5" ry="7" fill="#a06020" transform="rotate(-10, 97, 117)"/>
+          </svg>
+        </div>
+        <div class="balance-card">
+          <div class="balance-label">Общий баланс</div>
+          <div class="balance-amount" id="home-balance">0.00</div>
+          <div class="balance-row">
+            <div class="balance-sub inc">↑ <span id="home-income">0</span></div>
+            <div class="balance-sub exp">↓ <span id="home-expense">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="qa-btn" onclick="openModal('modal-add', 'income')">
+          <div class="qa-icon income">💰</div>
+          <div><div class="qa-label">Доход</div><div class="qa-sub">Добавить</div></div>
+        </button>
+        <button class="qa-btn" onclick="openModal('modal-add', 'expense')">
+          <div class="qa-icon expense">💸</div>
+          <div><div class="qa-label">Расход</div><div class="qa-sub">Добавить</div></div>
+        </button>
+        <button class="qa-btn" onclick="openLootboxModal()">
+          <div class="qa-icon lootbox">📦</div>
+          <div><div class="qa-label">Лутбокс</div><div class="qa-sub">Открыть</div></div>
+        </button>
+        <button class="qa-btn" onclick="streakNoOps()">
+          <div class="qa-icon noops">📅</div>
+          <div><div class="qa-label">Без операций</div><div class="qa-sub">Стрик</div></div>
+        </button>
+      </div>
+
+      <div class="section-header">
+        <span class="section-title">Последние операции</span>
+        <button class="section-link" onclick="switchTab('history')">Все →</button>
+      </div>
+      <div class="tx-list" id="home-tx-list">
+        <div class="empty-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>
+          <p>Операций пока нет.<br/>Добавьте первую!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="screen" id="screen-history">
+      <div style="padding:24px 20px 16px">
+        <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px">История</div>
+        <div style="font-size:13px;color:var(--text2);margin-top:4px">Все ваши операции</div>
+      </div>
+      <div id="history-list" style="padding:0 20px;display:flex;flex-direction:column;gap:8px">
+        <div class="empty-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          <p>История пуста</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="screen" id="screen-analytics">
+      <div class="analytics-header">
+        <div class="analytics-title">Аналитика</div>
+        <div class="analytics-sub">Ваши финансы в деталях</div>
+      </div>
+      <div style="height:16px"></div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Доходы</div>
+          <div class="stat-val green" id="an-income">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Расходы</div>
+          <div class="stat-val red" id="an-expense">0</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Расходы по категориям</div>
+        <div class="chart-wrap"><canvas id="chart-donut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Баланс по операциям</div>
+        <div class="chart-wrap"><canvas id="chart-line"></canvas></div>
+      </div>
+    </div>
+
+    <!-- GOALS -->
+    <div class="screen" id="screen-goals">
+      <div style="padding:24px 20px 16px">
+        <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px">Копилки</div>
+        <div style="font-size:13px;color:var(--text2);margin-top:4px">Откладывайте на мечты</div>
+      </div>
+      <button class="add-goal-btn" onclick="openModal('modal-goal')">
+        + Новая копилка
+      </button>
+      <div class="goals-list" id="goals-list">
+        <div class="empty-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2z"/><path d="M12 8v4l3 3"/></svg>
+          <p>Нет активных копилок.<br/>Создайте первую!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen" id="screen-profile">
+      <div class="profile-hero">
+        <div class="profile-mascot">
+          <svg width="80" height="100" viewBox="0 0 120 150" class="giraffe">
+            <defs>
+              <radialGradient id="bodyGradP" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#f5d48a"/>
+                <stop offset="100%" stop-color="#d4952a"/>
+              </radialGradient>
+            </defs>
+            <rect x="44" y="18" width="28" height="62" rx="14" fill="url(#bodyGradP)"/>
+            <ellipse cx="60" cy="105" rx="32" ry="26" fill="url(#bodyGradP)"/>
+            <ellipse cx="62" cy="20" rx="22" ry="18" fill="#f5d48a"/>
+            <ellipse cx="72" cy="25" rx="11" ry="8" fill="#e8c070"/>
+            <circle cx="56" cy="15" r="5" fill="#fff"/>
+            <circle cx="57" cy="15" r="3" fill="#1a1a2e"/>
+            <circle cx="58" cy="13.5" r="1" fill="#fff"/>
+            <ellipse cx="69" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+            <ellipse cx="75" cy="28" rx="2" ry="1.2" fill="#c4903a"/>
+            <rect x="50" y="3" width="5" height="12" rx="2.5" fill="#d4952a"/>
+            <circle cx="52.5" cy="3" r="3" fill="#e8c070"/>
+            <rect x="63" y="1" width="5" height="14" rx="2.5" fill="#d4952a"/>
+            <circle cx="65.5" cy="1" r="3" fill="#e8c070"/>
+            <ellipse cx="52" cy="38" rx="5" ry="6" fill="rgba(150,80,20,0.25)"/>
+            <ellipse cx="66" cy="50" rx="4" ry="5" fill="rgba(150,80,20,0.25)"/>
+            <ellipse cx="54" cy="60" rx="4" ry="4" fill="rgba(150,80,20,0.25)"/>
+            <ellipse cx="44" cy="95" rx="7" ry="8" fill="rgba(150,80,20,0.2)"/>
+            <ellipse cx="70" cy="100" rx="8" ry="7" fill="rgba(150,80,20,0.2)"/>
+            <ellipse cx="55" cy="115" rx="6" ry="5" fill="rgba(150,80,20,0.2)"/>
+            <rect x="36" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+            <rect x="52" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+            <rect x="66" y="126" width="12" height="22" rx="6" fill="#d4952a"/>
+            <rect x="78" y="124" width="12" height="24" rx="6" fill="#d4952a"/>
+            <circle cx="56" cy="15" r="7" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+            <line x1="62" y1="19" x2="65" y2="22" stroke="var(--gold)" stroke-width="1.2"/>
+            <path d="M 68 29 Q 73 33 78 29" fill="none" stroke="#c4903a" stroke-width="1.5" stroke-linecap="round"/>
+            <polygon points="52,78 58,82 52,86" fill="#ff5c6a"/>
+            <polygon points="68,78 62,82 68,86" fill="#ff5c6a"/>
+            <circle cx="60" cy="82" r="3" fill="#ff8c96"/>
+          </svg>
+        </div>
+        <div class="profile-level">Уровень <span id="prof-level">1</span></div>
+        <div class="profile-name">Сэр Жирар</div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="pstat">
+          <div class="pstat-val gold" id="prof-streak">0</div>
+          <div class="pstat-label">🔥 Стрик</div>
+        </div>
+        <div class="pstat">
+          <div class="pstat-val green" id="prof-xp">0</div>
+          <div class="pstat-label">⚡ XP</div>
+        </div>
+        <div class="pstat">
+          <div class="pstat-val blue" id="prof-freezes">0</div>
+          <div class="pstat-label">❄️ Заморозки</div>
+        </div>
+      </div>
+
+      <!-- Lootbox button -->
+      <button class="lootbox-btn" onclick="openLootboxModal()">
+        <div class="lootbox-icon">📦</div>
+        <div class="lootbox-text">
+          <div class="lootbox-title">Открыть лутбокс</div>
+          <div class="lootbox-sub">Выпадают скины, XP и заморозки</div>
+        </div>
+        <svg style="margin-left:auto;opacity:0.5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+
+      <!-- Skins -->
+      <div class="skins-section">
+        <div class="skins-title">Коллекция обликов</div>
+        <div class="skins-grid" id="skins-grid">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div style="padding:0 20px 20px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:4px">Настройки</div>
+        <div style="background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden">
+          <div style="padding:14px 16px;border-bottom:1px solid var(--border)">
+            <div style="font-size:12px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Валюта</div>
+            <select class="input-field" id="settings-currency" onchange="saveCurrency()" style="padding:10px 14px;font-size:14px">
+              <option value="BYN">BYN — Белорусский рубль</option>
+              <option value="RUB">RUB — Российский рубль</option>
+              <option value="USD">USD — Доллар США</option>
+              <option value="EUR">EUR — Евро</option>
+            </select>
+          </div>
+          <button style="width:100%;padding:14px 16px;background:none;border:none;color:var(--text2);font-size:14px;font-weight:600;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px" onclick="openFeedback()">
+            💬 Оставить отзыв
+          </button>
+        </div>
+      </div>
+
+      <!-- Dev zone -->
+      <div id="dev-zone" onclick="devTap()"></div>
+    </div>
+
+  </div><!-- /main-app -->
+
+  <!-- NAVBAR -->
+  <nav id="navbar" class="hidden">
+    <button class="nav-btn active" id="nav-home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      Главная
+    </button>
+    <button class="nav-btn" id="nav-history" onclick="switchTab('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+      История
+    </button>
+    <button class="nav-btn" id="nav-analytics" onclick="switchTab('analytics')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+      Аналитика
+    </button>
+    <button class="nav-btn" id="nav-goals" onclick="switchTab('goals')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      Цели
+    </button>
+    <button class="nav-btn" id="nav-profile" onclick="switchTab('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      Профиль
+    </button>
+  </nav>
+
+  <!-- MODAL: Add transaction -->
+  <div class="modal-overlay" id="modal-add" onclick="closeModal(event, 'modal-add')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="modal-add-title">Добавить доход</div>
+      <div class="type-toggle">
+        <button class="type-btn income active" id="type-income" onclick="setType('income')">💰 Доход</button>
+        <button class="type-btn expense" id="type-expense" onclick="setType('expense')">💸 Расход</button>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Сумма</div>
+        <input class="input-field" id="tx-amount" type="number" placeholder="0.00" min="0" step="0.01" inputmode="decimal"/>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Валюта</div>
+        <select class="input-field" id="tx-currency">
+          <option value="BYN">BYN</option>
+          <option value="RUB">RUB</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Категория</div>
+        <select class="input-field" id="tx-category"></select>
+      </div>
+      <button class="modal-submit income" id="modal-submit-btn" onclick="submitTransaction()">Сохранить</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Add goal -->
+  <div class="modal-overlay" id="modal-goal" onclick="closeModal(event, 'modal-goal')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Новая копилка</div>
+      <div class="input-group">
+        <div class="input-label">Название</div>
+        <input class="input-field" id="goal-title" type="text" placeholder="Например: MacBook Pro"/>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Целевая сумма</div>
+        <input class="input-field" id="goal-target" type="number" placeholder="0.00" min="0" inputmode="decimal"/>
+      </div>
+      <button class="modal-submit income" onclick="submitGoal()">Создать копилку</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Deposit goal -->
+  <div class="modal-overlay" id="modal-deposit" onclick="closeModal(event, 'modal-deposit')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Пополнить копилку</div>
+      <div style="font-size:16px;font-weight:700;color:var(--green);margin-bottom:16px" id="deposit-goal-name"></div>
+      <div class="input-group">
+        <div class="input-label">Сумма пополнения</div>
+        <input class="input-field" id="deposit-amount" type="number" placeholder="0.00" min="0" inputmode="decimal"/>
+      </div>
+      <button class="modal-submit income" onclick="submitDeposit()">Пополнить</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Lootbox -->
+  <div class="modal-overlay" id="modal-lootbox" onclick="closeModal(event, 'modal-lootbox')">
+    <div class="modal lootbox-reveal" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div id="lootbox-pre">
+        <div style="font-size:18px;font-weight:800;margin-bottom:8px">Лутбокс</div>
+        <div style="font-size:14px;color:var(--text2);margin-bottom:24px">Нажмите на коробку чтобы открыть</div>
+        <div class="lootbox-card-wrap" onclick="revealLootbox()">
+          <div class="lootbox-card-inner" id="lootbox-card">
+            <div class="lootbox-card-face lootbox-card-back">📦</div>
+            <div class="lootbox-card-face lootbox-card-front">
+              <div class="lootbox-reward-icon" id="lootbox-reward-icon">🎁</div>
+            </div>
+          </div>
+        </div>
+        <p class="lootbox-tap-hint">Нажмите на коробку</p>
+      </div>
+      <div id="lootbox-result" style="display:none">
+        <div class="lootbox-reveal-title" id="lootbox-result-title">Поздравляем!</div>
+        <div class="lootbox-reveal-msg" id="lootbox-result-msg"></div>
+        <button class="modal-submit income" onclick="closeModal(null,'modal-lootbox');loadData()">Отлично!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Feedback -->
+  <div class="modal-overlay" id="modal-feedback" onclick="closeModal(event,'modal-feedback')">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Оставить отзыв</div>
+      <div class="input-group">
+        <div class="input-label">Ваш отзыв</div>
+        <textarea class="input-field" id="feedback-text" rows="4" placeholder="Что можно улучшить?" style="resize:none;line-height:1.5"></textarea>
+      </div>
+      <button class="modal-submit income" onclick="submitFeedback()">Отправить</button>
+    </div>
+  </div>
+
+  <!-- Dev input -->
+  <div class="dev-input-wrap" id="dev-input-wrap">
+    <input id="dev-code-input" placeholder="Код разработчика..." type="password"/>
+    <button class="dev-submit" onclick="submitDevCode()">→</button>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast-container"></div>
+
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════
+// CONFIG & STATE
+// ═══════════════════════════════════════════
+const API = 'http://localhost:8000';
+
+let tg = null;
+try { tg = window.Telegram?.WebApp; if (tg) tg.ready(); } catch(e) {}
+
+const userId = tg?.initDataUnsafe?.user?.id || 888333;
+
+let state = {
+  currency: 'BYN', level: 1, xp: 0, xp_current: 0, xp_needed: 100,
+  streak: 0, freezes: 1, balance: 0, income: 0, expense: 0,
+  history: [], goals: [], custom_categories: [],
+  active_skin: 'default', unlocked_skins: ['default'],
+  has_premium: false, onboarding_done: false
+};
+
+let currentTxType = 'income';
+let depositGoalId = null;
+let lootboxReward = null;
+let devTapCount = 0;
+let donutChart = null, lineChart = null;
+
+const CATEGORIES = {
+  income: ['Зарплата','Фриланс','Инвестиции','Подарок','Другое'],
+  expense: ['Еда','Транспорт','Жильё','Здоровье','Развлечения','Одежда','Связь','Образование','Другое']
+};
+
+const SKIN_META = {
+  default:    { name: 'Классик',    icon: '🎩', color: '#f5d48a' },
+  beach:      { name: 'Пляжный',    icon: '🌊', color: '#48cae4' },
+  cyber:      { name: 'Кибер',      icon: '🤖', color: '#7b2fff' },
+  royal:      { name: 'Королевский',icon: '👑', color: '#f5c842' },
+  wallstreet: { name: 'Уолл-стрит', icon: '📈', color: '#2ddc8f' },
+  sheikh:     { name: 'Шейх',       icon: '🌙', color: '#e0a050' },
+};
+
+const REWARD_ICONS = {
+  freeze_bonus: '❄️', xp_bonus: '⚡',
+  beach: '🌊', cyber: '🤖', royal: '👑', wallstreet: '📈', sheikh: '🌙'
+};
+
+const CATEGORY_ICONS = {
+  'Зарплата':'💼','Фриланс':'💻','Инвестиции':'📊','Подарок':'🎁','Другое':'📌',
+  'Еда':'🍔','Транспорт':'🚗','Жильё':'🏠','Здоровье':'💊','Развлечения':'🎮',
+  'Одежда':'👕','Связь':'📱','Образование':'📚'
+};
+
+// ═══════════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════════
+let obStepNum = 0;
+let selectedCurrency = 'BYN';
+
+function obNext() {
+  obStepNum++;
+  document.querySelectorAll('.ob-step').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.ob-dot').forEach((d,i) => {
+    d.classList.toggle('active', i === obStepNum);
+  });
+  const step = document.getElementById(`ob-step-${obStepNum}`);
+  if (step) step.classList.add('active');
+}
+
+function selectCurrency(el) {
+  document.querySelectorAll('.ob-cur').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCurrency = el.dataset.cur;
+}
+
+async function finishOnboarding() {
+  await api('/api/onboarding/complete', { user_id: userId, currency: selectedCurrency });
+  state.currency = selectedCurrency;
+  document.getElementById('screen-onboarding').style.display = 'none';
+  document.getElementById('main-app').style.display = 'flex';
+  document.getElementById('navbar').classList.remove('hidden');
+  confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+  loadData();
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+async function init() {
+  const data = await api(`/api/init?user_id=${userId}`, null, 'GET');
+  if (!data) return;
+
+  Object.assign(state, {
+    currency: data.currency,
+    level: data.level || 1,
+    xp: data.xp || 0,
+    xp_current: data.xp_current || 0,
+    xp_needed: data.xp_needed || 100,
+    streak: data.streak || 0,
+    freezes: data.freezes || 0,
+    balance: data.balance || 0,
+    income: data.total_income || 0,
+    expense: data.total_expense || 0,
+    history: data.history || [],
+    goals: data.goals || [],
+    custom_categories: data.custom_categories || [],
+    active_skin: data.active_skin || 'default',
+    unlocked_skins: (data.unlocked_skins || 'default').split(','),
+    has_premium: data.has_premium || false,
+    onboarding_done: data.onboarding_done || false,
+  });
+
+  if (!state.onboarding_done) {
+    document.getElementById('screen-onboarding').style.display = 'flex';
+    document.getElementById('main-app').style.display = 'none';
+    document.getElementById('navbar').classList.add('hidden');
+  } else {
+    document.getElementById('screen-onboarding').style.display = 'none';
+    document.getElementById('main-app').style.display = 'flex';
+    document.getElementById('navbar').classList.remove('hidden');
+    renderAll();
+  }
+}
+
+async function loadData() {
+  const data = await api(`/api/init?user_id=${userId}`, null, 'GET');
+  if (!data) return;
+  Object.assign(state, {
+    level: data.level || 1, xp: data.xp || 0,
+    xp_current: data.xp_current || 0, xp_needed: data.xp_needed || 100,
+    streak: data.streak || 0, freezes: data.freezes || 0,
+    balance: data.balance || 0, income: data.total_income || 0,
+    expense: data.total_expense || 0, history: data.history || [],
+    goals: data.goals || [], custom_categories: data.custom_categories || [],
+    active_skin: data.active_skin || 'default',
+    unlocked_skins: (data.unlocked_skins || 'default').split(','),
+    has_premium: data.has_premium || false,
+  });
+  renderAll();
+}
+
+function renderAll() {
+  renderHome();
+  renderHistory();
+  renderAnalytics();
+  renderGoals();
+  renderProfile();
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function fmt(n) {
+  return Number(n).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function renderHome() {
+  document.getElementById('home-streak').textContent = state.streak;
+  document.getElementById('home-level').textContent = state.level;
+  document.getElementById('xp-cur').textContent = state.xp_current;
+  document.getElementById('xp-max').textContent = state.xp_needed;
+  const pct = Math.min(100, (state.xp_current / state.xp_needed) * 100);
+  document.getElementById('xp-fill').style.width = pct + '%';
+
+  const cur = state.currency;
+  document.getElementById('home-balance').textContent = `${fmt(state.balance)} ${cur}`;
+  document.getElementById('home-income').textContent = `${fmt(state.income)} ${cur}`;
+  document.getElementById('home-expense').textContent = `${fmt(state.expense)} ${cur}`;
+
+  const list = document.getElementById('home-tx-list');
+  const recent = state.history.slice(0, 5);
+  if (!recent.length) {
+    list.innerHTML = `<div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg>
+      <p>Операций пока нет.<br/>Добавьте первую!</p></div>`;
+    return;
+  }
+  list.innerHTML = recent.map(tx => txCard(tx)).join('');
+}
+
+function txCard(tx) {
+  const icon = CATEGORY_ICONS[tx.category] || (tx.type === 'income' ? '💰' : '💸');
+  const sign = tx.type === 'income' ? '+' : '-';
+  return `<div class="tx-card">
+    <div class="tx-icon ${tx.type}">${icon}</div>
+    <div class="tx-info">
+      <div class="tx-cat">${tx.category}</div>
+      <div class="tx-date">${tx.date}</div>
+    </div>
+    <div class="tx-amount ${tx.type}">${sign}${fmt(tx.amount)} ${tx.orig_currency}</div>
+  </div>`;
+}
+
+function renderHistory() {
+  const container = document.getElementById('history-list');
+  if (!state.history.length) {
+    container.innerHTML = `<div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+      <p>История пуста</p></div>`;
+    return;
+  }
+  // Group by date
+  const groups = {};
+  state.history.forEach(tx => {
+    const day = tx.date.split(' ')[0] || 'Сегодня';
+    if (!groups[day]) groups[day] = [];
+    groups[day].push(tx);
+  });
+
+  container.innerHTML = Object.entries(groups).map(([day, txs]) => `
+    <div class="history-day-group">
+      <div class="history-day-label">${day}</div>
+      ${txs.map(tx => txCard(tx)).join('')}
+    </div>`).join('');
+}
+
+function renderAnalytics() {
+  const cur = state.currency;
+  document.getElementById('an-income').textContent = `${fmt(state.income)} ${cur}`;
+  document.getElementById('an-expense').textContent = `${fmt(state.expense)} ${cur}`;
+
+  // Donut
+  const chartData = {};
+  state.history.forEach(tx => {
+    if (tx.type === 'expense') {
+      chartData[tx.category] = (chartData[tx.category] || 0) + tx.amount;
+    }
+  });
+
+  const labels = Object.keys(chartData);
+  const values = Object.values(chartData);
+  const COLORS = ['#2ddc8f','#4f8ef7','#f5c842','#ff5c6a','#a855f7','#f97316','#06b6d4','#84cc16'];
+
+  const donutCtx = document.getElementById('chart-donut').getContext('2d');
+  if (donutChart) donutChart.destroy();
+
+  if (!labels.length) {
+    donutCtx.canvas.parentElement.innerHTML = '<div class="empty-state" style="height:200px"><p>Добавьте расходы</p></div>';
+  } else {
+    donutChart = new Chart(donutCtx, {
+      type: 'doughnut',
+      data: {
+        labels, datasets: [{ data: values, backgroundColor: COLORS, borderWidth: 0, hoverOffset: 6 }]
+      },
+      options: {
+        cutout: '68%', plugins: {
+          legend: { position: 'bottom', labels: { color: '#8b90a7', font: { size: 11, weight: '600' }, padding: 12, boxWidth: 10, boxHeight: 10 } }
+        }
+      }
+    });
+  }
+
+  // Line chart
+  const lineCtx = document.getElementById('chart-line').getContext('2d');
+  if (lineChart) lineChart.destroy();
+
+  let running = 0;
+  const lineData = [...state.history].reverse().map(tx => {
+    running += tx.type === 'income' ? tx.amount_rub : -tx.amount_rub;
+    return running;
+  });
+
+  if (lineData.length < 2) return;
+
+  lineChart = new Chart(lineCtx, {
+    type: 'line',
+    data: {
+      labels: lineData.map((_, i) => i + 1),
+      datasets: [{
+        data: lineData,
+        borderColor: '#2ddc8f', backgroundColor: 'rgba(45,220,143,0.08)',
+        borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { display: false },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#555a70', font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function renderGoals() {
+  const list = document.getElementById('goals-list');
+  if (!state.goals.length) {
+    list.innerHTML = `<div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2z"/><path d="M12 8v4l3 3"/></svg>
+      <p>Нет активных копилок.<br/>Создайте первую!</p></div>`;
+    return;
+  }
+  list.innerHTML = state.goals.map(g => {
+    const pct = Math.min(100, Math.round((g.current / g.target) * 100));
+    return `<div class="goal-card" onclick="openDeposit(${g.id},'${g.title}')">
+      <div class="goal-water" style="height:${pct}%"></div>
+      <div class="goal-content">
+        <div class="goal-title">${g.title}</div>
+        <div class="goal-amounts">
+          <b>${fmt(g.current)}</b> из ${fmt(g.target)} ${state.currency}
+        </div>
+        <div class="goal-bar"><div class="goal-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="goal-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderProfile() {
+  document.getElementById('prof-level').textContent = state.level;
+  document.getElementById('prof-streak').textContent = state.streak;
+  document.getElementById('prof-xp').textContent = state.xp;
+  document.getElementById('prof-freezes').textContent = state.freezes;
+
+  const cur = document.getElementById('settings-currency');
+  if (cur) cur.value = state.currency;
+
+  // Skins grid
+  const grid = document.getElementById('skins-grid');
+  grid.innerHTML = Object.entries(SKIN_META).map(([id, meta]) => {
+    const unlocked = state.unlocked_skins.includes(id);
+    const active = state.active_skin === id;
+    return `<div class="skin-card ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}"
+      onclick="${unlocked ? `selectSkin('${id}')` : ''}">
+      <div style="font-size:32px">${meta.icon}</div>
+      <div class="skin-name">${meta.name}</div>
+      ${!unlocked ? '<div style="font-size:10px;color:var(--text3);margin-top:2px">🔒</div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`screen-${tab}`).classList.add('active');
+  document.getElementById(`nav-${tab}`).classList.add('active');
+  haptic('selection');
+  if (tab === 'analytics') renderAnalytics();
+}
+
+// ═══════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════
+function openModal(id, type) {
+  if (id === 'modal-add') {
+    currentTxType = type || 'income';
+    setType(currentTxType);
+    populateCategories();
+    document.getElementById('tx-amount').value = '';
+  }
+  document.getElementById(id).classList.add('open');
+  haptic('light');
+}
+
+function closeModal(event, id) {
+  if (event && event.target !== document.getElementById(id)) return;
+  document.getElementById(id).classList.remove('open');
+  // Reset lootbox
+  if (id === 'modal-lootbox') {
+    document.getElementById('lootbox-card').classList.remove('flipped');
+    document.getElementById('lootbox-pre').style.display = 'block';
+    document.getElementById('lootbox-result').style.display = 'none';
+    lootboxReward = null;
+  }
+}
+
+function setType(type) {
+  currentTxType = type;
+  document.getElementById('type-income').classList.toggle('active', type === 'income');
+  document.getElementById('type-expense').classList.toggle('active', type === 'expense');
+  document.getElementById('modal-add-title').textContent = type === 'income' ? 'Добавить доход' : 'Добавить расход';
+  const btn = document.getElementById('modal-submit-btn');
+  btn.className = `modal-submit ${type}`;
+  populateCategories();
+}
+
+function populateCategories() {
+  const sel = document.getElementById('tx-category');
+  const base = CATEGORIES[currentTxType] || [];
+  const custom = state.custom_categories
+    .filter(c => c.type === currentTxType)
+    .map(c => c.name);
+  const all = [...base, ...custom];
+  sel.innerHTML = all.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+function openDeposit(goalId, goalTitle) {
+  depositGoalId = goalId;
+  document.getElementById('deposit-goal-name').textContent = goalTitle;
+  document.getElementById('deposit-amount').value = '';
+  openModal('modal-deposit');
+}
+
+function openFeedback() {
+  document.getElementById('feedback-text').value = '';
+  openModal('modal-feedback');
+}
+
+// ═══════════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════════
+async function submitTransaction() {
+  const amount = parseFloat(document.getElementById('tx-amount').value);
+  const currency = document.getElementById('tx-currency').value;
+  const category = document.getElementById('tx-category').value;
+
+  if (!amount || amount <= 0) { toast('Введите корректную сумму', 'error'); haptic('error'); return; }
+
+  const res = await api('/api/add', { user_id: userId, type: currentTxType, amount, currency, category });
+  if (res?.success) {
+    closeModal(null, 'modal-add');
+    toast(currentTxType === 'income' ? '💰 Доход добавлен! +15 XP' : '💸 Расход записан! +15 XP', 'success');
+    haptic('success');
+    if (currentTxType === 'income') confetti({ particleCount: 30, spread: 50, origin: { y: 0.7 } });
+    loadData();
+  }
+}
+
+async function submitGoal() {
+  const title = document.getElementById('goal-title').value.trim();
+  const target = parseFloat(document.getElementById('goal-target').value);
+  if (!title) { toast('Введите название', 'error'); return; }
+  if (!target || target <= 0) { toast('Введите целевую сумму', 'error'); return; }
+  const res = await api('/api/goal/add', { user_id: userId, title, target });
+  if (res?.success) {
+    closeModal(null, 'modal-goal');
+    toast('🎯 Копилка создана!', 'success');
+    haptic('success');
+    loadData();
+  }
+}
+
+async function submitDeposit() {
+  const amount = parseFloat(document.getElementById('deposit-amount').value);
+  if (!amount || amount <= 0) { toast('Введите сумму', 'error'); return; }
+  const res = await api('/api/goal/deposit', { goal_id: depositGoalId, amount });
+  if (res?.success) {
+    closeModal(null, 'modal-deposit');
+    toast('✅ Копилка пополнена!', 'success');
+    haptic('success');
+    loadData();
+  }
+}
+
+async function streakNoOps() {
+  const res = await api('/api/streak-action', { user_id: userId, type: 'no_operations' });
+  if (res?.success) {
+    toast(res.msg || '✅ Стрик продлён!', 'info');
+    haptic('success');
+    loadData();
+  }
+}
+
+async function selectSkin(skin) {
+  const res = await api('/api/skin/select', { user_id: userId, skin });
+  if (res?.success) {
+    state.active_skin = skin;
+    toast(`Облик «${SKIN_META[skin]?.name}» активирован`, 'success');
+    haptic('light');
+    renderProfile();
+  }
+}
+
+async function submitFeedback() {
+  const text = document.getElementById('feedback-text').value.trim();
+  if (!text || text.length < 3) { toast('Напишите хотя бы пару слов', 'error'); return; }
+  const res = await api('/api/feedback', { user_id: userId, text });
+  if (res?.success) {
+    closeModal(null, 'modal-feedback');
+    toast('💬 Отзыв отправлен, спасибо!', 'success');
+  }
+}
+
+async function saveCurrency() {
+  const currency = document.getElementById('settings-currency').value;
+  const res = await api('/api/save-settings', { user_id: userId, lang: 'ru', currency, theme: 'dark' });
+  if (res?.success) {
+    state.currency = currency;
+    toast('Валюта изменена', 'info');
+    loadData();
+  }
+}
+
+// ═══════════════════════════════════════════
+// LOOTBOX
+// ═══════════════════════════════════════════
+function openLootboxModal() {
+  document.getElementById('lootbox-pre').style.display = 'block';
+  document.getElementById('lootbox-result').style.display = 'none';
+  document.getElementById('lootbox-card').classList.remove('flipped');
+  lootboxReward = null;
+  openModal('modal-lootbox');
+}
+
+async function revealLootbox() {
+  if (lootboxReward) return;
+  haptic('medium');
+  const res = await api('/api/lootbox/open', { user_id: userId });
+  if (!res?.success) return;
+
+  lootboxReward = res.reward;
+  document.getElementById('lootbox-reward-icon').textContent = REWARD_ICONS[res.reward] || '🎁';
+  document.getElementById('lootbox-card').classList.add('flipped');
+
+  setTimeout(() => {
+    document.getElementById('lootbox-pre').style.display = 'none';
+    document.getElementById('lootbox-result').style.display = 'block';
+    document.getElementById('lootbox-result-title').textContent = 'Поздравляем! ' + (REWARD_ICONS[res.reward] || '🎁');
+    document.getElementById('lootbox-result-msg').textContent = res.msg;
+    confetti({ particleCount: 60, spread: 80, origin: { y: 0.5 } });
+    haptic('success');
+  }, 750);
+}
+
+// ═══════════════════════════════════════════
+// DEV ZONE
+// ═══════════════════════════════════════════
+function devTap() {
+  devTapCount++;
+  if (devTapCount >= 3) {
+    devTapCount = 0;
+    const wrap = document.getElementById('dev-input-wrap');
+    wrap.classList.toggle('visible');
+    if (wrap.classList.contains('visible')) document.getElementById('dev-code-input').focus();
+  }
+}
+
+async function submitDevCode() {
+  const code = document.getElementById('dev-code-input').value;
+  const res = await api('/api/dev-unlock', { user_id: userId, code });
+  document.getElementById('dev-input-wrap').classList.remove('visible');
+  document.getElementById('dev-code-input').value = '';
+  if (res?.success) {
+    toast(res.msg, 'success');
+    confetti({ particleCount: 100, spread: 100, origin: { y: 0.4 } });
+    loadData();
+  } else {
+    toast(res?.msg || 'Неверный код', 'error');
+    haptic('error');
+  }
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+async function api(endpoint, body, method) {
+  try {
+    const opts = {
+      method: method || (body ? 'POST' : 'GET'),
+      headers: { 'Content-Type': 'application/json' }
+    };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + endpoint, opts);
+    return await res.json();
+  } catch(e) {
+    toast('Ошибка соединения с сервером', 'error');
+    return null;
+  }
+}
+
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => {
+    el.style.animation = 'toastOut .3s forwards';
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+
+function haptic(type) {
+  if (!tg?.HapticFeedback) return;
+  if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+  else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
+  else if (type === 'medium') tg.HapticFeedback.impactOccurred('medium');
+  else if (type === 'selection') tg.HapticFeedback.selectionChanged();
+  else tg.HapticFeedback.impactOccurred('light');
+}
+
+// ═══════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════
+init();
+</script>
+</body>
+</html>

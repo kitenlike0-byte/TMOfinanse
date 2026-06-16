@@ -1,0 +1,40 @@
+{
+  "name": "Сэр Жирар — Финансовый трекер",
+  "short_name": "Сэр Жирар",
+  "description": "Геймифицированный финансовый трекер с персональным советником",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0f14",
+  "theme_color": "#2ddc8f",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "widgets": [
+    {
+      "name": "Баланс",
+      "description": "Текущий баланс и краткая статистика",
+      "tag": "balance_widget",
+      "ms_ac_template": "/widgets/balance-template.json",
+      "data": "/widgets/balance-data.json",
+      "screenshots": [
+        { "src": "/widgets/balance-screenshot.png", "sizes": "400x200", "label": "Виджет баланса" }
+      ],
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Стрик",
+      "description": "Ваша текущая серия дней подряд",
+      "tag": "streak_widget",
+      "ms_ac_template": "/widgets/streak-template.json",
+      "data": "/widgets/streak-data.json",
+      "screenshots": [
+        { "src": "/widgets/streak-screenshot.png", "sizes": "400x200", "label": "Виджет стрика" }
+      ],
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
